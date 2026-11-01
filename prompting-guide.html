@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Suno v6 Songwriting &amp; Prompting Guide — Prompt Architecture, Production Clauses &amp; Non-Destructive Workflows</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#f7f4ef; --bg2:#efe9df; --surface:#fffdf9; --surface2:#f3eee4;
+    --ink:#1b1712; --ink2:#4c443a; --ink3:#7d7263;
+    --line:#ddd3c2; --line2:#c9bda3;
+    --accent:#b45309; --accent-ink:#92400e; --accent-soft:#fdf0dc; --accent-line:#e8c98f;
+    --good:#166534; --good-soft:#e6f3e8;
+    --warn:#9a3412; --warn-soft:#fdeee3;
+    --info:#155e75; --info-soft:#e2f1f5;
+    --radius:14px;
+    --font:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#100e0b; --bg2:#161310; --surface:#1a1713; --surface2:#221e19;
+      --ink:#f0e9dd; --ink2:#c9bda9; --ink3:#978a76;
+      --line:#332c23; --line2:#4a4033;
+      --accent:#f5a623; --accent-ink:#fbbf24; --accent-soft:#2b2110; --accent-line:#6b531f;
+      --good:#4ade80; --good-soft:#12291a;
+      --warn:#fb923c; --warn-soft:#2e1c0e;
+      --info:#38bdf8; --info-soft:#0e2733;
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16.5px;line-height:1.65;-webkit-font-smoothing:antialiased}
+  ::selection{background:var(--accent);color:#fff}
+  a{color:var(--accent-ink);text-decoration-thickness:1px;text-underline-offset:3px}
+  #progress{position:fixed;top:0;left:0;height:3px;background:var(--accent);width:0;z-index:60}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+  header{border-bottom:1px solid var(--line);background:var(--bg2)}
+  .hero{padding:34px 0 0}
+  .crumb{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .crumb b{color:var(--accent-ink);font-weight:700}
+  h1{font-size:clamp(34px,6vw,58px);line-height:1.02;font-weight:900;letter-spacing:-.02em;margin:16px 0 14px;max-width:16ch}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lede{font-size:clamp(17px,2.4vw,20px);line-height:1.55;color:var(--ink2);max-width:68ch;margin:0 0 22px}
+  .lede strong{color:var(--ink)}
+  .hero-img{margin:26px 0 0;border-top:1px solid var(--line);border-left:1px solid var(--line);border-right:1px solid var(--line);border-radius:18px 18px 0 0;overflow:hidden;line-height:0;background:#14100b}
+  .hero-img img{width:100%;height:auto;display:block}
+  .hero-cap{font-family:var(--mono);font-size:11.5px;color:var(--ink3);padding:10px 2px 22px;line-height:1.5}
+  .factstrip{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;margin:0 0 26px}
+  .fact{background:var(--surface);padding:16px 18px}
+  .fact .k{font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink3);margin-bottom:5px}
+  .fact .v{font-weight:800;font-size:19px;line-height:1.2;letter-spacing:-.01em}
+  .fact .v small{font-weight:600;font-size:13px;color:var(--ink2)}
+  .layout{display:grid;grid-template-columns:248px minmax(0,1fr);gap:44px;padding:36px 0 70px;align-items:start}
+  nav.toc{position:sticky;top:22px}
+  nav.toc .toc-title{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin-bottom:10px}
+  nav.toc a{display:block;color:var(--ink2);text-decoration:none;font-size:14px;font-weight:600;padding:7px 10px;border-radius:8px;border-left:3px solid transparent;line-height:1.35}
+  nav.toc a:hover{background:var(--surface2);color:var(--ink)}
+  nav.toc a.active{color:var(--accent-ink);border-left-color:var(--accent);background:var(--accent-soft)}
+  nav.toc a .n{font-family:var(--mono);font-size:11px;color:var(--ink3);margin-right:7px}
+  nav.toc a.active .n{color:var(--accent-ink)}
+  main{min-width:0}
+  section{margin-bottom:54px;scroll-margin-top:24px}
+  .sec-head{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:20px}
+  .sec-num{font-family:var(--mono);font-weight:700;font-size:13px;color:var(--accent-ink);background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:7px;padding:3px 9px;white-space:nowrap}
+  h2{font-size:clamp(24px,3.6vw,32px);font-weight:800;letter-spacing:-.015em;line-height:1.12;margin:0}
+  h3{font-size:19px;font-weight:800;letter-spacing:-.01em;line-height:1.25;margin:30px 0 8px}
+  h4{font-size:15.5px;font-weight:800;margin:22px 0 6px}
+  p{margin:0 0 14px}
+  ul,ol{margin:0 0 16px;padding-left:22px}
+  li{margin-bottom:7px}
+  li::marker{color:var(--accent)}
+  strong{font-weight:700}
+  .small{font-size:13.5px;color:var(--ink2)}
+  code{font-family:var(--mono);font-size:.86em;background:var(--surface2);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+  .tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:3px 10px;vertical-align:2px;white-space:nowrap}
+  .tag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .tag-off{color:var(--good);background:var(--good-soft);border:1px solid currentColor}
+  .tag-com{color:var(--info);background:var(--info-soft);border:1px solid currentColor}
+  .tag-exp{color:var(--accent-ink);background:var(--accent-soft);border:1px solid currentColor}
+  .tag-unv{color:var(--warn);background:var(--warn-soft);border:1px solid currentColor}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}
+  .legend .item{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 15px;font-size:13.5px;line-height:1.5;color:var(--ink2)}
+  .legend .item b{color:var(--ink);display:block;margin-bottom:3px;font-size:13px}
+  .callout{border-radius:var(--radius);padding:18px 20px;margin:20px 0;border:1px solid}
+  .callout p:last-child{margin-bottom:0}
+  .callout .ct{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+  .callout-key{background:var(--accent-soft);border-color:var(--accent-line)}
+  .callout-key .ct{color:var(--accent-ink)}
+  .callout-warn{background:var(--warn-soft);border-color:var(--warn)}
+  .callout-warn .ct{color:var(--warn)}
+  .callout-good{background:var(--good-soft);border-color:var(--good)}
+  .callout-good .ct{color:var(--good)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin:18px 0}
+  .card h3,.card h4{margin-top:0}
+  table{width:100%;border-collapse:collapse;margin:16px 0 22px;font-size:14.5px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;text-align:left;color:var(--ink3);background:var(--surface2);padding:11px 14px;border-bottom:1px solid var(--line)}
+  td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.5}
+  tr:last-child td{border-bottom:none}
+  .tbl-wrap{overflow-x:auto}
+  .steps{counter-reset:step;list-style:none;padding:0}
+  .steps>li{counter-increment:step;position:relative;padding:0 0 4px 52px;margin-bottom:18px}
+  .steps>li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:1px;font-family:var(--mono);font-weight:700;font-size:13px;color:var(--accent-ink);background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:9px;width:38px;height:30px;display:flex;align-items:center;justify-content:center}
+  .steps>li b.t{display:block;font-size:16.5px;margin-bottom:3px}
+  .checklist{list-style:none;padding:0;margin:0 0 16px}
+  .checklist li{position:relative;padding:9px 12px 9px 40px;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;font-size:15px}
+  .checklist li::before{content:"";position:absolute;left:13px;top:14px;width:15px;height:15px;border:2px solid var(--accent);border-radius:4px}
+  blockquote{margin:18px 0;padding:4px 0 4px 18px;border-left:3px solid var(--accent);color:var(--ink2);font-size:17px;line-height:1.55}
+  blockquote b{color:var(--ink)}
+  .promptbox{background:#221c15;color:#f3ead9;border-radius:12px;padding:16px 18px;font-family:var(--mono);font-size:13px;line-height:1.65;margin:14px 0;white-space:pre-wrap;word-break:break-word;border:1px solid #3a3226}
+  .promptbox .ph{color:#f5a623;font-weight:700}
+  .btn{appearance:none;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font-family:var(--font);font-weight:700;font-size:13.5px;border-radius:9px;padding:9px 16px;cursor:pointer}
+  .btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+  .btnrow{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 4px;align-items:center}
+  .copied{font-family:var(--mono);font-size:12px;color:var(--good);font-weight:700}
+  .sim{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;margin:20px 0}
+  .sim-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .sim label{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);display:flex;justify-content:space-between;margin-bottom:8px}
+  .sim label output{color:var(--accent-ink);font-size:13px}
+  input[type=range]{width:100%;accent-color:var(--accent);height:28px;cursor:pointer}
+  .sim-out{grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px}
+  .meter{height:12px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);overflow:hidden;margin:8px 0 10px}
+  .meter i{display:block;height:100%;background:var(--accent);width:50%;transition:width .25s ease}
+  .sim-verdict{font-weight:800;font-size:17px}
+  .sim-note{font-size:14px;color:var(--ink2);margin:4px 0 0}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 0}
+  .tab{appearance:none;border:1px solid var(--line2);background:var(--surface);color:var(--ink2);font-family:var(--font);font-weight:700;font-size:14px;padding:10px 16px;border-radius:10px 10px 0 0;cursor:pointer;border-bottom:none}
+  .tab[aria-selected="true"]{background:var(--surface);color:var(--accent-ink);box-shadow:inset 0 3px 0 var(--accent)}
+  .tabpanel{border:1px solid var(--line2);border-radius:0 12px 12px 12px;background:var(--surface);padding:20px 22px;margin-bottom:20px}
+  .tabpanel[hidden]{display:none}
+  .test{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:16px 18px;margin-bottom:12px}
+  .test .tt{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .test h4{margin:0;font-size:16px}
+  .rate{display:flex;gap:6px}
+  .rate button{appearance:none;border:1px solid var(--line2);background:var(--surface2);color:var(--ink2);font-family:var(--mono);font-size:11.5px;font-weight:700;padding:6px 11px;border-radius:8px;cursor:pointer}
+  .rate button.sel-pass{background:var(--good);border-color:var(--good);color:#fff}
+  .rate button.sel-weak{background:#d97706;border-color:#d97706;color:#fff}
+  .rate button.sel-fail{background:#b91c1c;border-color:#b91c1c;color:#fff}
+  .test p{font-size:14.5px;color:var(--ink2);margin:8px 0 0}
+  .test p b{color:var(--ink)}
+  .verdictbox{border:1px dashed var(--line2);border-radius:12px;padding:16px 18px;font-size:15px;background:var(--surface2)}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .mini{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .mini h4{margin-top:0}
+  .mini ul{margin-bottom:0}
+  footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--ink3);font-size:13.5px;line-height:1.6}
+  footer h3{color:var(--ink);font-size:15px;margin:0 0 10px}
+  footer ol{padding-left:20px}
+  footer li{margin-bottom:5px}
+  @media (max-width:900px){
+    .factstrip{grid-template-columns:1fr 1fr}
+    .layout{grid-template-columns:1fr;gap:8px}
+    nav.toc{position:static;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+    nav.toc .toc-title{width:100%}
+    nav.toc a{border:1px solid var(--line);background:var(--surface);font-size:13px;padding:6px 10px}
+    nav.toc a.active{border-color:var(--accent)}
+    .legend,.sim-grid,.twocol{grid-template-columns:1fr}
+    .tabpanel{border-radius:12px}
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .meter i{transition:none}
+  }
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<header>
+  <div class="wrap hero">
+    <div class="crumb"><span>Suno v6 · Expert Guide</span><span>·</span><b>Songwriting &amp; Prompting</b><span>·</span><span>Community field synthesis</span></div>
+    <h1>Prompt like a <em>producer</em>, not a playlist curator.</h1>
+    <p class="lede">The release of Suno v6 represents an architectural leap in latent musical modeling — and the legacy approach that worked from v3 to v4.5, adjective stacking and genre tag clouds, now frequently yields sterile, generic 'AI slop,' muffled frequencies, distant vocals, or bizarre dynamic collapse. This master handbook covers what works instead: <strong>prompt architecture, acoustic modeling, production clauses and non-destructive workflows</strong>, synthesized from community research and empirical field testing.</p>
+    <div class="factstrip">
+      <div class="fact"><div class="k">Style architecture</div><div class="v">7 <small>layers</small></div></div>
+      <div class="fact"><div class="k">Production clauses</div><div class="v">4 <small>copy-ready</small></div></div>
+      <div class="fact"><div class="k">Templates &amp; exemplars</div><div class="v">5 <small>full blueprints</small></div></div>
+      <div class="fact"><div class="k">Pre-flight checklist</div><div class="v">10 <small>checks</small></div></div>
+    </div>
+    <p class="small" style="margin:22px 0 0">Companion guide: <a href="index.html"><strong>Suno v6 Custom Model Guide</strong></a> — train v6 on your own catalog: catalog strategy, selection rubric, audio prep, build steps and the validation battery.</p>
+    <div class="hero-cap">VERBS DEFEAT ADJECTIVES — TELL EACH INSTRUMENT WHAT ITS HANDS ARE DOING ACROSS TIME.</div>
+  </div>
+</header>
+<div class="wrap layout">
+  <nav class="toc" aria-label="Contents">
+    <div class="toc-title">Contents</div>
+    <a href="#paradigm"><span class="n">01</span>The core paradigm shift</a>
+    <a href="#layers"><span class="n">02</span>The 7-layer architecture</a>
+    <a href="#clauses"><span class="n">03</span>Production quality clauses</a>
+    <a href="#vocals"><span class="n">04</span>Vocal mechanics &amp; lyric formatting</a>
+    <a href="#structure"><span class="n">05</span>Structural safety</a>
+    <a href="#sliders"><span class="n">06</span>Slider calibration &amp; workflows</a>
+    <a href="#workflow"><span class="n">07</span>Non-destructive workflow</a>
+    <a href="#troubleshooting"><span class="n">08</span>Troubleshooting matrix</a>
+    <a href="#templates"><span class="n">09</span>Templates &amp; genre exemplars</a>
+    <a href="#checklist"><span class="n">10</span>Pre-flight checklist</a>
+  </nav>
+  <main>
+  <section id="paradigm">
+    <div class="sec-head"><span class="sec-num">01</span><h2>The Core Paradigm Shift in Suno v6</h2></div>
+    <p>The release of Suno v6 represents an architectural leap in latent musical modeling. In older versions (v3 to v4.5), generations responded well to adjective stacking and genre tag clouds (e.g., 'epic emotional dark cinematic rock, powerful female vocals, huge drums'). In v6, that legacy approach frequently yields sterile, generic 'AI slop,' muffled frequencies, distant vocals, or bizarre dynamic collapse.</p>
+    <div class="callout callout-key">
+      <div class="ct">The Golden Rule of v6 Prompting</div>
+      <p><strong>Stop prompting like a playlist curator. Prompt like a music producer directing the band in the live room and the mixing engineer behind the console simultaneously.</strong></p>
+    </div>
+    <p>Suno v6 possesses deep capabilities for nuanced genre hybrids, organic human micro-timing, and rich multi-layered arrangements, but it requires relational context engineering. Rather than describing the subjective impression of the track, you must define the physical behavior of instruments, the vocal mechanics, the trajectory of the arrangement arc, and the spatial dimensions of the mix.</p>
+    <blockquote><b>Core Principle: Behavioral Specification.</b> Verbs defeat adjectives: words like 'epic, emotional, punchy, dramatic' are qualitative impressions that confuse v6. Behavioral verbs like 'enters, sustains, drops out, doubles, answers, counters, crescendos, anchors, isolates' dictate concrete musical events. Tell each instrument what its hands are doing across time.</blockquote>
+  </section>
+
+  <section id="layers">
+    <div class="sec-head"><span class="sec-num">02</span><h2>The 7-Layer Style Prompt Architecture</h2></div>
+    <p>To achieve repeatable, major-label quality without overwhelming the model's context, structure your Style Box into a hierarchical 7-layer brief:</p>
+    <div class="tbl-wrap"><table>
+      <tr><th style="width:8%">Layer</th><th style="width:20%">Component</th><th>Function &amp; Practical Implementation</th></tr>
+      <tr><td><b>1</b></td><td><b>Musical Identity</b></td><td>Primary genre + 2-3 distinct influences. Rule of Thumb: One core anchor identity plus two supporting textures (e.g., Modern metalcore with skater pop-punk hooks and darkwave synths). Avoid blending 10 genres into a puree.</td></tr>
+      <tr><td><b>2</b></td><td><b>Pulse &amp; Feel</b></td><td>BPM paired with groove mechanics. BPM alone is a soft suggestion; pair it with feel: 'around 124 BPM, driving four-on-the-floor pulse with continuous eighth-note bass' or '72 BPM half-time pocket with loose syncopation'.</td></tr>
+      <tr><td><b>3</b></td><td><b>Players &amp; Roles</b></td><td>Assign specific musical tasks: 'relentless double-bass kick, crisp snare crack, palm-muted rhythm chugs, articulate octave leads, active melodic bass countering guitar riffs'. No idle instruments.</td></tr>
+      <tr><td><b>4</b></td><td><b>Vocal Mechanics</b></td><td>Registration, timbre, technique, and delivery: 'mature baritone chest voice, gritty raspy cleans, intimate diction, soaring sustained chorus, controlled vibrato'. Treat the singer as a physical instrument.</td></tr>
+      <tr><td><b>5</b></td><td><b>Arrangement Arc</b></td><td>Dynamic contrast across sections: 'full-band energy throughout, active foreground riffs in verses, explosive anthemic chorus lift, stripped bridge before final build'.</td></tr>
+      <tr><td><b>6</b></td><td><b>Mix Target</b></td><td>Acoustic dimensions and space: 'high-fidelity studio production, dry close-mic lead vocal, clear instrument separation, open low-mids, wide guitars with center vocal'.</td></tr>
+      <tr><td><b>7</b></td><td><b>Constraints / Exclude</b></td><td>Explicitly ban unwanted artifacts in the Exclude box: 'long hall reverb, washed-out vocals, constant choir, excessive ad-libs, muddy low-end, synthetic shimmer'.</td></tr>
+    </table></div>
+  </section>
+
+  <section id="clauses">
+    <div class="sec-head"><span class="sec-num">03</span><h2>Production Quality Clauses: Engineering Clean Mixes</h2></div>
+    <p>A common frustration with Suno v6 is audio inconsistency: muffled 'blanket over the speakers' frequencies, comb-filtering/phase smearing, vocals pushed 20 feet back into cavernous reverb, and bass frequencies masking the midrange. In v6, you must explicitly enforce production standards inside the prompt. Simply writing 'studio quality' is ignored; you must describe the acoustic symptoms of a professional mix.</p>
+    <h3>Core Production Quality Toolkit</h3>
+    <h4>Clause 1: Universal Full-Fidelity Master Clause (Standard)</h4>
+    <div class="promptbox">high-fidelity studio production, close-mic lead vocals, crisp transients, open defined low-mids, clear high-end air, layered instruments with clear separation, stable loudness and tonal balance, consistent mix fidelity throughout</div>
+    <h4>Clause 2: Compact High-Impact Production Clause (Token-Saver)</h4>
+    <div class="promptbox">high-fidelity studio production, close-mic vocals, crisp transients, clear instrument separation, open low-mids, clear high-end air, stable loudness and tonal balance</div>
+    <h4>Clause 3: Heavy / High-Density Rock &amp; Metalcore Production Clause</h4>
+    <div class="promptbox">pristine high-fidelity studio production, close aggressive mix, dry production, minimal reverb, close-mic vocals, crisp transients, defined low-mids, drum-bus compression, parallel distortion, separation as density rises, wide stereo guitars with center vocal focus</div>
+    <h4>Clause 4: Vocal-Forward / Intimate Space Clause</h4>
+    <div class="promptbox">dry close-miked lead vocal, foregrounded vocals, clear vocal-focused midrange, short controlled room, natural vocal dynamics, rhythm accompaniment leaves midrange space for lead vocal, open detailed high end, wide stereo field</div>
+    <h3>Strategic Negative Prompting (The Exclude Box)</h3>
+    <p>Do not clutter your primary Style prompt with repeated negative phrasing (e.g., 'no reverb, no synth, no yelling'). In v6's attention mechanism, negative clauses in the positive box frequently trigger the prohibited sound. Relegate all negative criteria strictly to the Exclude Styles field:</p>
+    <h4>Recommended Universal Exclusion String</h4>
+    <div class="promptbox">Exclude: long hall reverb, washed-out vocals, cavernous reverb, muddy low-end, constant choir, excessive ad-libs, harsh sibilance, overcompressed drums, amateur recording, muffled mix, synthetic shimmer, crowd noise</div>
+    <div class="callout callout-good">
+      <div class="ct">Pro-Tip: Spectral Masking Prevention</div>
+      <p><strong>Acoustic Carving:</strong> In dense rock, electronic, or metal tracks, low-frequency accumulation creates mix mud. By explicitly prompting 'rhythm guitars leave midrange space for lead vocal' and 'wide stereo guitars with center vocal', you condition the diffusion model to carve out spectral space for the vocal track, avoiding frequency collisions.</p>
+    </div>
+  </section>
+
+  <section id="vocals">
+    <div class="sec-head"><span class="sec-num">04</span><h2>Vocal Mechanics &amp; Lyric Formatting as Performance Notation</h2></div>
+    <p>Vocal generation in v6 has vast expressive latitude, but without precise constraints, vocalists drift between operatic vibrato, mumbling, and unintended shouting. Treat the vocal as a physical instrument with anatomical properties.</p>
+    <ul>
+      <li><strong>Specify Anatomical Phonation:</strong> Instead of 'male singer', specify 'warm chest voice baritone, gritty edge, resonant low-mids, clean modal phonation, clear consonants, open vowels'.</li>
+      <li><strong>Harsh Vocal Precision:</strong> For unclean vocals, specify exact technique: 'visceral false cord growls, mid-low fry screams, guttural lows, pitched screamed hooks'. Reinforce consistency: 'unclean vocals in every section'.</li>
+      <li><strong>The 'Intimate vs. Buried' Trap:</strong> Words like 'soft, whisper, intimate, gentle' often make the model pull down the fader and push the singer 30 feet away into a hollow room! To get an intimate whisper that remains loud and present: decouple performance intensity from mix volume by prompting: 'close-miked intimate lead vocal, low vocal projection, dry and foregrounded, clearly audible above accompaniment, short room only'.</li>
+      <li><strong>Arrangement Yielding:</strong> When a singer gets quiet, do not just tell the singer to drop. Tell the band to yield: 'voice drops to near-whisper; accompaniment yields immediately; piano remains exposed; percussion disappears; strings hold static pedal tones'.</li>
+    </ul>
+    <h3>The Lyrics Field as Performance Score</h3>
+    <p>Suno v6 interprets typographical formatting, punctuation, and capitalization in the Lyrics field as expressive score notation:</p>
+    <ul>
+      <li><strong>Pacing &amp; Meter:</strong> Short lines encourage punchy, syncopated phrasing. Long lines encourage fluid, speech-like delivery. Ellipses (...) induce breathing pauses and sustained notes; em-dashes (—) force sudden rhythmic stops.</li>
+      <li><strong>Dynamics &amp; Pitch Spikes:</strong> Capitalizing words (e.g., WE WILL NOT BREAK) increases emotional projection, rasp, and vocal strain.</li>
+      <li><strong>Backing &amp; Echoes:</strong> Parentheses (still here) or (echo) trigger backing vocal layers, call-and-response, or vocal doubling.</li>
+      <li><strong>Section Brackets:</strong> Use functional tags: [Intro], [Verse 1], [Pre-Chorus], [Chorus], [Post-Chorus], [Bridge], [Breakdown], [Guitar Solo], [Final Chorus], [Instrumental Outro], [Hard Stop], [End]. Keep brackets short—detailed orchestration belongs in Style.</li>
+      <li><strong>Eliminating Intro Gibberish:</strong> If Suno starts tracks with random 'whoaaa' or throat clearing, either start lyrics on beat 1 under [Intro], or explicitly write [Instrumental Intro] and detail the opening riff in the Style prompt.</li>
+    </ul>
+  </section>
+
+  <section id="structure">
+    <div class="sec-head"><span class="sec-num">05</span><h2>Structural Safety: Stopping Premature Cutoffs &amp; Outro Drag</h2></div>
+    <p>Two notorious flaws plague v6 track structures: (1) Premature Cutoff, where the track abruptly truncates while the vocalist is mid-word in the final chorus, and (2) Outro Drag, where a 3-minute song wanders aimlessly for another 90 seconds of repetitive vamping.</p>
+    <h3>The Outro Landing Buffer Strategy</h3>
+    <p>AI song generation models calculate probability tokens forward. If the final written lyric is the last event in the lyrics box, the model may abruptly decide the song is finished and cut the audio. You must provide a disposable landing strip for the song to de-energize.</p>
+    <h4>Lyrics Box Termination Buffer</h4>
+    <div class="promptbox">[Final Chorus]
+We fought the fire and we took the crown
+They'll never tear this fortress down
+[Instrumental Outro]
+[Hard Stop]
+[End]</div>
+    <p>Reinforce this in the Style Box with the explicit instruction: 'complete every written lyric before a short instrumental outro and final hard stop'. If the model runs out of momentum near the end, it burns the disposable instrumental outro instead of clipping your vocalist.</p>
+    <h3>Preventing the 'Great Chorus, Dead Verse' Problem</h3>
+    <p>Another chronic v6 issue is explosive intro/chorus energy followed by verses where the rhythm section virtually disappears. To sustain momentum, explicitly enforce verse activity in the Style prompt:</p>
+    <h4>Continuous Energy Clause</h4>
+    <div class="promptbox">full-band energy throughout with active foreground guitar riffs and continuous driving drums during verses; verses maintain forward momentum beneath the vocals without dynamic dropout</div>
+  </section>
+
+  <section id="sliders">
+    <div class="sec-head"><span class="sec-num">06</span><h2>Slider Calibration &amp; Generation Workflows</h2></div>
+    <p>Suno v6 introduces complex parameter interactions between Variety, Weirdness, Style Influence, and Max Mode. Adjusting all sliders simultaneously makes troubleshooting impossible.</p>
+    <div class="tbl-wrap"><table>
+      <tr><th style="width:16%">Parameter</th><th style="width:24%">Working Range</th><th>Empirical Behavior &amp; Strategic Application</th></tr>
+      <tr><td><b>Variety</b></td><td>0 (Drafting)<br>10–25% (Finals)</td><td>Variety modifies how freely Suno reinterprets the style prompt. Always test new prompts at Variety = 0. At 0, you verify whether the model understands your text instructions. Once stable, increase to 10–25% to inject organic performance nuance without losing structural adherence.</td></tr>
+      <tr><td><b>Weirdness</b></td><td>0–30% (Clean)<br>30–50% (Sweet Spot)<br>60%+ (Experimental)</td><td>Controls harmonic dissonance, unusual genre collisions, and unexpected rhythms. For structured songs, keep between 30–45%. In complex hybrid genres, high Weirdness produces chaotic noise; clear genre definitions with moderate Weirdness produce vastly superior results.</td></tr>
+      <tr><td><b>Style Influence</b></td><td>75–95%<br>(Typical: 85–90%)</td><td>Determines how strictly the generation locks to your Style prompt versus model defaults. For detailed 7-layer prompts, keep high (80–92%) to prevent the model from drifting into generic pop/rock tropes.</td></tr>
+      <tr><td><b>Max Mode</b></td><td>OFF (Drafting)<br>ON (Final Polish)</td><td>Max Mode improves consistency on long tracks, preserves vocal identity, and stabilizes complex arrangements. Do not use Max Mode during prompt drafting—it wastes credits. Max Mode cannot rescue an ambiguous prompt. Turn it on only for production finals.</td></tr>
+    </table></div>
+    <h3>The 3-Pass Scientific Production Lifecycle</h3>
+    <ol class="steps">
+      <li><b class="t">Pass 1: Diagnostic Calibration (Variety: 0 | Weirdness: 35% | Style Influence: 90% | Max Mode: OFF)</b>Generate 1–2 pairs to calibrate prompt obedience. Check if verse energy, vocal tone, and instrumentation match the brief. If something fails, change exactly ONE variable at a time.</li>
+      <li><b class="t">Pass 2: Interpretation Sweep (Variety: 15–20% | Weirdness: 40–48% | Style Influence: 85%)</b>Introduce natural human variation and richer pocket groove once the fundamental musical DNA is confirmed.</li>
+      <li><b class="t">Pass 3: Final Master Generation (Max Mode: ON | Sibling Mashup / Infill Edits)</b>Lock in your keeper track. Use local section replacements and stem mastering rather than full rerolls.</li>
+    </ol>
+  </section>
+
+  <section id="workflow">
+    <div class="sec-head"><span class="sec-num">07</span><h2>Non-Destructive Workflow Adjustments &amp; Credit Economy</h2></div>
+    <p>Generating in Suno v6 without an organized workflow quickly burns through thousands of credits. Elite producers treat AI music generation as an iterative studio pipeline rather than a lottery wheel.</p>
+    <div class="callout callout-key">
+      <div class="ct">The Golden Rule: 'Freeze the Win, Repair the Loss'</div>
+      <p>If a generation has an incredible intro, explosive chorus, and tight drums, but the bridge falls apart or the second verse lyrics get garbled: <strong>DO NOT REROLL THE ENTIRE SONG!</strong> In a stochastic model, rerolling throws away the 80% that was brilliant. Instead:</p>
+    </div>
+    <ul>
+      <li><strong>Local Infill / Section Replacement:</strong> Use Suno's built-in section editor to isolate the defective 20–30 seconds. Regenerate only that specific block while preserving the master track.</li>
+      <li><strong>Extend from Clean Material:</strong> If the track derails at 2:45, branch an extension from the 2:30 mark.</li>
+      <li><strong>Halt Corrupted Audio Propagation:</strong> A common failure mode in v6 is late-song phase distortion, frequency collapse, or vocal smearing. Never extend from degraded audio! If degradation starts at 3:10, cutting at 3:12 guarantees the artifact infects all subsequent generations. Cut cleanly at 2:55 before any corruption begins.</li>
+    </ul>
+    <h3>The Sibling Mashup Workflow</h3>
+    <p>Because Suno generates songs in pairs, you frequently get two siblings where Sibling A has the perfect verse delivery and vocal tone, while Sibling B has an incredible chorus explosion and drum groove. In v6, Mashup is an essential production tool: mash Sibling A and Sibling B together. The composite track often synthesizes the best characteristics of both parent generations into a coherent master.</p>
+    <h3>Simple Mode vs. Advanced Mode: A Surprising A/B Discovery</h3>
+    <p>Community testing has debunked the assumption that Advanced Mode is always superior. Suno's v6 Simple Mode possesses a sophisticated semantic parser capable of interpreting long, detailed creative briefs and audio references. In multiple documented field tests, entering a detailed producer brief into Simple Mode produced punchier, more expressive performances than Advanced Mode. If your prompt sounds sterile or stiff in Advanced Mode, A/B test the exact same brief in Simple Mode.</p>
+    <h3>Audio References: The Ultimate Bandwidth Shortcut</h3>
+    <p>Text prompting hits a ceiling when trying to describe intricate pocket groove, specific vocal inflections, or rhythmic cadence. Uploading a 15–30 second audio reference (e.g., a voice memo, demo guitar riff, or older Suno stem) provides high-bandwidth conditioning. Assign precise jobs to each source: 'Use Audio Ref A strictly for drum groove and bass pocket; keep vocals and melodic harmony completely original.'</p>
+  </section>
+
+  <section id="troubleshooting">
+    <div class="sec-head"><span class="sec-num">08</span><h2>The v6 Troubleshooting Reference Matrix</h2></div>
+    <div class="tbl-wrap"><table>
+      <tr><th style="width:22%">Symptom / Defect</th><th style="width:28%">Probable Root Mechanism</th><th>Actionable Prompt &amp; Workflow Fix</th></tr>
+      <tr><td><b>Muffled / Muddy Mix ('Blanket Effect')</b></td><td>Accumulated low-mid mud (250–500Hz) &amp; missing transient clarity.</td><td>Add: open defined low-mids, clear high-end air, crisp transients, layered instruments with clear separation. Exclude: muddy low-end, muffled mix.</td></tr>
+      <tr><td><b>Vocal Sounds Distant / In Another Room</b></td><td>Excessive virtual room reverb or 'intimate' mistranslated as distant mix.</td><td>Add: dry close-mic lead vocals, intimate vocal presence, vocal-forward mix, short room only. Exclude: long hall reverb, washed-out vocals.</td></tr>
+      <tr><td><b>Sudden Volume / Dynamic Dips</b></td><td>Dynamic instability across section transitions.</td><td>Add: stable vocal intensity and loudness, consistent mix fidelity throughout, stable tonal balance.</td></tr>
+      <tr><td><b>Instruments Blur into Slop</b></td><td>Overlapping frequency masking; unassigned instrument roles.</td><td>Add: layered instruments with clear separation, rhythm guitars leave midrange space for lead vocal, wide stereo guitars with center vocal.</td></tr>
+      <tr><td><b>'Dead Verse' Syndrome</b></td><td>Model defaults to minimal backing when vocals enter.</td><td>Add: full-band energy throughout, active foreground guitar riffs and continuous driving drums during verses.</td></tr>
+      <tr><td><b>Song Cuts Off Mid-Lyric</b></td><td>Final lyric reaches end of generation token window.</td><td>End lyrics with: [Instrumental Outro] [Hard Stop] [End]. Add to Style: complete every written lyric before a short instrumental outro and final hard stop.</td></tr>
+      <tr><td><b>Outro Drags On Aimlessly</b></td><td>Vague [Outro] tag invites generative rambling.</td><td>Replace vague [Outro] with explicit [Instrumental Outro] [Hard Stop] [End]. Specify final bar behavior.</td></tr>
+      <tr><td><b>Rushed Slow Vocals</b></td><td>Lyric line length too long for specified tempo feel.</td><td>Shorten lyric line length. Insert commas for pauses. Test ... or [Silence] at line endings. Reduce word density.</td></tr>
+    </table></div>
+  </section>
+
+  <section id="templates">
+    <div class="sec-head"><span class="sec-num">09</span><h2>Copy-Ready Production Templates &amp; Genre Exemplars</h2></div>
+    <p>Below are battle-tested, modular prompt blueprints synthesized directly from successful community productions across heavy alternative, cinematic electronic, cyberpunk, and dark ballad styles.</p>
+    <h3>Template 1: The Universal Modular v6 Prompt Blueprint</h3>
+    <div class="promptbox">Genre(s): [Primary Core Genre], [Secondary Influence], [Atmospheric Texture].
+Pulse: [BPM Feel, e.g. Around 128 BPM driving pulse, aggressive syncopated kick].
+Vocals: [Gender, vocal register, timbre, chest/head, grit/cleans, articulation].
+Drums: [Kick pattern, snare crack, cymbal activity, fills, dynamic shifts].
+Guitars/Main: [Rhythm style, lead behavior, specific playing techniques].
+Bass: [Tone, distortion/clean, melodic counter vs kick-locked foundation].
+Arrangement: full-band energy throughout, active verses, explosive anthemic chorus lift, dynamic bridge, strong transitions.
+Production: high-fidelity studio production, close-mic lead vocals, crisp transients, open defined low-mids, clear high-end air, layered instruments with clear separation, stable loudness and tonal balance.
+Ending: complete every written lyric before a short instrumental outro and final hard stop.
+Sliders: Variety: 0-15%. Weirdness: 35-45%. Style Influence: 88%.</div>
+    <h3>Exemplar A: Modern Metalcore / Post-Hardcore (High-Density Heavy)</h3>
+    <div class="promptbox">Genre(s): Modern metalcore, post-hardcore, electronic rock accents.
+Pulse: 148 BPM, aggressive double-bass drive, hard backbeat snare crack.
+Vocals: Aggressive anthemic male lead, gritty chest cleans in verse, soaring melodic hook in chorus, pitched fry screams on climax phrases, megaphone vocal ad-lib accents.
+Drums: Relentless driving double-bass, tight punchy snare, active tom fills, ride bell accents on chorus, half-time breakdown groove.
+Guitars: Drop-tuned high-gain guitars, palm-muted rhythmic chugs, wide stereo rhythm tracking, articulate octave lead melodies in post-chorus.
+Bass: Distorted low-end bass locked to kick drum with aggressive upper-mid clank.
+Arrangement: Full-band intensity throughout, driving riff-heavy verses, massive anthemic chorus lift, heavy half-time breakdown, clean transitions.
+Production: Pristine high-fidelity studio production, close aggressive mix, dry upfront vocals, crisp transients, defined low-mids, drum-bus punch, parallel saturation, layered instrument separation, stable tonal balance.
+Ending: Complete every lyric before a short instrumental outro and final hard stop.
+Exclude: long hall reverb, washed-out vocals, cavernous reverb, muddy low-end, sloppy timing, pop vocal gloss.</div>
+    <h3>Exemplar B: Cinematic Alternative / Dark Electronic Rock</h3>
+    <div class="promptbox">Genre(s): Cinematic alternative rock, dark electronic, industrial rock undertones.
+Pulse: Around 96 BPM, heavy swung half-time groove, persistent analog pulse.
+Vocals: Intimate warm male baritone, dry and close-miked in verses with speech-like diction, soaring emotional belted chest voice on chorus peaks, subtle octave doubling on hook.
+Instrumentation: Piano carries harmonic chords in verses while low bowed strings sustain; analog bass pulse enters at pre-chorus; massive distorted wall-of-sound guitars and explosive live drums detonate only on chorus.
+Arrangement: Stark dynamic contrast, quiet vulnerable verses where accompaniment yields, massive widescreen chorus explosion, atmospheric cello bridge, climactic final build.
+Production: High-fidelity cinematic studio production, dry upfront lead vocal, vocal-focused midrange, crisp transients, wide stereo image, controlled sub-bass, zero phase smear.
+Ending: Complete every lyric before a decaying instrumental cello outro and hard stop.
+Exclude: trap hi-hats, EDM drops, church choir, cavernous vocal reverb, muddy midrange.</div>
+    <h3>Exemplar C: Dark Synthwave / Cyberpunk Industrial</h3>
+    <div class="promptbox">Genre(s): Dark synthwave, cyberpunk industrial, EBM bassline mechanics.
+Pulse: 120 BPM, driving sixteenth-note sequenced bassline, tight mechanical backbeat.
+Vocals: Low detached male tenor, controlled close-mic delivery, dark raspy cleans, urgent delivery on chorus hook without shouting, subtle telephone filter during bridge.
+Instrumentation: Heavy analog rolling bass sequence, gated electronic snare, punchy 808 kick, cutting mono synth leads answering vocal lines, cold atmospheric pad beds.
+Arrangement: Driving forward momentum throughout, minimal verses with exposed bass and drums, rising arpeggiators in pre-chorus, dense layered synth chorus, stark breakdown.
+Production: High-fidelity modern electronic production, punchy drum transients, clear separation between sub-bass and kick, dry vocal in center, wide stereo synths, controlled dynamic range.
+Ending: Complete all lyrics before a four-bar sequencer fade and sharp cutoff.
+Exclude: bright EDM festival chords, acoustic guitars, long vocal wash, cheerful pop melody.</div>
+    <h3>Exemplar D: Intimate Orchestral Ballad (Dynamic Contrast Mastery)</h3>
+    <div class="promptbox">Genre(s): Cinematic orchestral ballad, modern art-pop, acoustic intimacy.
+Pulse: 68 BPM, slow emotional 6/8 lilt, restrained acoustic percussion.
+Vocals: Intimate close-miked female mezzo, breathy low register in verses, rich resonant chest voice at chorus peaks, crystal clear consonants, restrained natural vibrato.
+Arrangement: Felt piano and subtle cello carry delicate verses; voice drops to near-whisper and accompaniment yields instantly; full orchestral strings and warm bass swell on chorus.
+Production: Pristine studio fidelity, dry intimate vocal presence, short wooden room, natural dynamics, preserved transients, zero synthetic digital shimmer, wide acoustic soundstage.
+Ending: Complete all lyrics before a solitary piano chord decay and silence.
+Exclude: autotune sheen, heavy compression, electronic drums, long hall wash, operatic vibrato.</div>
+  </section>
+
+  <section id="checklist">
+    <div class="sec-head"><span class="sec-num">10</span><h2>Pre-Flight Session Checklist</h2></div>
+    <h3>The Suno v6 Pre-Flight Checklist</h3>
+    <ul class="checklist">
+      <li><strong>Identity Locked:</strong> 1 primary genre + max 2-3 specific supporting styles (no tag-soup blender).</li>
+      <li><strong>Musicians Directed:</strong> Instruments given active verbs (chugs, fills, counters) rather than passive names.</li>
+      <li><strong>Vocal Mechanics Defined:</strong> Register, phonation, grit/clean, and diction specified; decoupled from mix volume.</li>
+      <li><strong>Verse Energy Enforced:</strong> Included clause preventing band dropouts during verses ('full-band energy throughout').</li>
+      <li><strong>Production Quality Attached:</strong> Inserted explicit acoustic clause (crisp transients, open low-mids, close-mic).</li>
+      <li><strong>Outro Landing Buffer Added:</strong> Tagged [Instrumental Outro] [Hard Stop] [End] after final lyric.</li>
+      <li><strong>Negatives Offloaded:</strong> Relegated all prohibitions to the Exclude box (cavernous reverb, muddy low-end).</li>
+      <li><strong>Controlled Calibration:</strong> Started testing at Variety = 0, Weirdness = 30-45%, Style Influence = 85-90%.</li>
+      <li><strong>Non-Destructive Mindset:</strong> Iterating locally via infill / stem edits / mashup instead of full-song rerolls.</li>
+      <li><strong>Recipe Preserved:</strong> Saving every winning prompt into a personal catalog (e.g., 'Recipe_12_v6').</li>
+    </ul>
+  </section>
+  </main>
+</div>
+<footer>
+  <div class="wrap">
+    <h3>Sources &amp; synthesis notes</h3>
+    <ol>
+      <li>u/Novel_Tumbleweed9989, "Unofficial Suno v6 Prompting Guide."</li>
+      <li>u/Wrong-Main-4316, "Suno v6: A Practical Workflow Guide."</li>
+      <li>u/Longjumping_Area_944, "Suno v6 Prompting Guide."</li>
+      <li>Wider r/SunoAI / r/Suno field testing.</li>
+    </ol>
+    <p>Suno v6 Master Guide — a synthesis of r/SunoAI &amp; r/Suno community research &amp; empirical testing. Companion to the <a href="index.html">Suno v6 Custom Model Guide</a>: train v6 on your own catalog. This guide is an independent production resource, not Suno documentation.</p>
+  </div>
+</footer>
+<script>
+(function(){
+  // reading progress
+  var bar = document.getElementById('progress');
+  function onScroll(){
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+  }
+  document.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+  // TOC scrollspy
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var map = {};
+  links.forEach(function(a){ map[a.getAttribute('href').slice(1)] = a; });
+  if ('IntersectionObserver' in window){
+    var obs = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting){
+          links.forEach(function(a){ a.classList.remove('active'); });
+          var a = map[e.target.id]; if (a) a.classList.add('active');
+        }
+      });
+    }, {rootMargin:'-12% 0px -70% 0px'});
+    document.querySelectorAll('main section').forEach(function(s){ obs.observe(s); });
+  }
+})();
+</script>
+</body>
+</html>
